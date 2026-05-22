@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从自动化反应到看见更多可能 | 情绪日记项目</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --bg: #030712;
+    --bg-deep: #020509;
+    --glass: rgba(255,255,255,0.04);
+    --glass-border: rgba(255,255,255,0.1);
+    --glass-hover: rgba(255,255,255,0.08);
+    --blue: #38bdf8;
+    --blue-light: #7dd3fc;
+    --purple: #a78bfa;
+    --purple-deep: #7c3aed;
+    --pink: #f472b6;
+    --cyan: #22d3ee;
+    --gold: #fbbf24;
+    --emerald: #34d399;
+    --red: #f87171;
+    --white: #f8fafc;
+    --light: #cbd5e1;
+    --gray: #64748b;
+    --muted: #475569;
+    --glow-blue: rgba(56,189,248,0.3);
+    --glow-purple: rgba(167,139,250,0.3);
+    --glow-pink: rgba(244,114,182,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Inter', 'Microsoft YaHei', '微软雅黑', 'PingFang SC', sans-serif;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* ===== 动态背景画布 ===== */
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* 星空背景 */
+  .stars-layer {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle var(--dur, 3s) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+    opacity: var(--opacity, 0.6);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: var(--opacity, 0.6); transform: scale(1); }
+    50% { opacity: calc(var(--opacity, 0.6) * 0.2); transform: scale(0.5); }
+  }
+
+  /* 极光背景 */
+  .aurora {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .aurora-band {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    animation: aurora-drift var(--dur, 20s) ease-in-out infinite alternate;
+    opacity: 0.15;
+  }
+  .aurora-band:nth-child(1) {
+    width: 60vw; height: 40vw;
+    background: radial-gradient(ellipse, rgba(56,189,248,0.6), rgba(124,58,237,0.4), transparent 70%);
+    top: -10%; left: -10%;
+    --dur: 25s;
+  }
+  .aurora-band:nth-child(2) {
+    width: 50vw; height: 35vw;
+    background: radial-gradient(ellipse, rgba(167,139,250,0.6), rgba(244,114,182,0.4), transparent 70%);
+    top: 20%; right: -15%;
+    --dur: 30s;
+    animation-direction: alternate-reverse;
+  }
+  .aurora-band:nth-child(3) {
+    width: 40vw; height: 30vw;
+    background: radial-gradient(ellipse, rgba(34,211,238,0.5), rgba(52,211,153,0.3), transparent 70%);
+    bottom: 10%; left: 20%;
+    --dur: 22s;
+  }
+  .aurora-band:nth-child(4) {
+    width: 30vw; height: 25vw;
+    background: radial-gradient(ellipse, rgba(251,191,36,0.4), rgba(244,114,182,0.3), transparent 70%);
+    bottom: 30%; right: 10%;
+    --dur: 18s;
+    animation-direction: alternate-reverse;
+  }
+  @keyframes aurora-drift {
+    0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+    33% { transform: translate(5%, 3%) scale(1.1) rotate(5deg); }
+    66% { transform: translate(-3%, 6%) scale(0.95) rotate(-3deg); }
+    100% { transform: translate(8%, -4%) scale(1.05) rotate(8deg); }
+  }
+
+  /* ===== 内容层 ===== */
+  .content-layer {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== 导航 ===== */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(3,7,18,0.7);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding: 0 40px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.3s;
+  }
+  nav.scrolled {
+    background: rgba(3,7,18,0.9);
+    border-bottom-color: rgba(56,189,248,0.2);
+  }
+  .nav-logo {
+    font-size: 15px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-logo-icon {
+    -webkit-text-fill-color: initial;
+    font-size: 18px;
+  }
+  .nav-links {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    color: var(--gray);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 6px;
+    transition: all 0.25s;
+    border: 1px solid transparent;
+    letter-spacing: 0.3px;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    color: var(--blue);
+    border-color: rgba(56,189,248,0.3);
+    background: rgba(56,189,248,0.08);
+  }
+
+  /* ===== 通用区块 ===== */
+  section {
+    min-height: 100vh;
+    padding: 100px 72px 72px;
+    position: relative;
+    overflow: hidden;
+  }
+  section::before { display: none; }
+
+  /* 区块标签 */
+  .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .section-num {
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    color: white;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+  .section-en {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 3px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 36px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--white) 0%, var(--light) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+  .section-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 40px;
+    font-weight: 400;
+    letter-spacing: 1px;
+  }
+  .divider {
+    height: 1px;
+    background: linear-gradient(to right, rgba(56,189,248,0.5), rgba(167,139,250,0.3), transparent);
+    margin-bottom: 40px;
+    width: 70%;
+  }
+
+  /* 玻璃卡片 */
+  .card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 24px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(255,255,255,0.2), transparent);
+  }
+  .card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(56,189,248,0.3);
+    background: var(--glass-hover);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 40px rgba(56,189,248,0.08);
+  }
+
+  /* ===== Hero 封面 ===== */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 80px;
+    position: relative;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(56,189,248,0.4);
+    background: rgba(56,189,248,0.06);
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 18px;
+    border-radius: 50px;
+    margin-bottom: 32px;
+    letter-spacing: 1.5px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(56,189,248,0.7); }
+    50% { box-shadow: 0 0 0 6px rgba(56,189,248,0); }
+  }
+
+  .hero-title1 {
+    font-size: clamp(48px, 7vw, 80px);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--white);
+    margin-bottom: 4px;
+    letter-spacing: -2px;
+  }
+  .hero-title2 {
+    font-size: clamp(48px, 7vw, 80px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--blue), var(--purple), var(--pink));
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 28px;
+    letter-spacing: -2px;
+    animation: gradient-shift 5s ease infinite;
+  }
+  @keyframes gradient-shift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .hero-subtitle {
+    font-size: 18px;
+    color: var(--light);
+    margin-bottom: 48px;
+    max-width: 600px;
+    font-weight: 400;
+    line-height: 1.7;
+    opacity: 0.8;
+  }
+
+  .hero-divider {
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(to right, var(--cyan), var(--blue));
+    border-radius: 2px;
+    margin-bottom: 36px;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+  .hero-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .hero-meta-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 600;
+  }
+  .hero-meta-value {
+    font-size: 14px;
+    color: var(--light);
+    font-weight: 600;
+  }
+
+  /* Hero 右侧装饰 */
+  .hero-deco {
+    position: absolute;
+    right: 80px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .hero-deco-ring {
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hero-deco-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: linear-gradient(135deg, rgba(56,189,248,0.5), rgba(167,139,250,0.5), rgba(244,114,182,0.3)) border-box;
+    -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: destination-out;
+    mask-composite: exclude;
+    animation: spin-ring 20s linear infinite;
+  }
+  .hero-deco-ring::after {
+    content: '';
+    position: absolute;
+    inset: 20px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.06);
+    animation: spin-ring 15s linear infinite reverse;
+  }
+  @keyframes spin-ring {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .hero-deco-inner {
+    position: relative;
+    z-index: 1;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56,189,248,0.12), rgba(167,139,250,0.08), transparent);
+    border: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 80px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    animation: float 4s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  /* 轨道圆点 */
+  .orbit {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    animation: orbit-spin 8s linear infinite;
+  }
+  .orbit-dot {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--blue);
+    top: -4px; left: 50%;
+    transform: translateX(-50%);
+    box-shadow: 0 0 10px var(--blue);
+  }
+  .orbit:nth-child(2) { animation-duration: 12s; animation-direction: reverse; }
+  .orbit:nth-child(2) .orbit-dot { background: var(--purple); box-shadow: 0 0 10px var(--purple); }
+  @keyframes orbit-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* 滚动提示 */
+  .scroll-hint {
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .scroll-mouse {
+    width: 22px; height: 36px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 11px;
+    display: flex;
+    justify-content: center;
+    padding-top: 6px;
+  }
+  .scroll-wheel {
+    width: 3px; height: 6px;
+    background: var(--blue);
+    border-radius: 2px;
+    animation: scroll-move 2s ease-in-out infinite;
+  }
+  @keyframes scroll-move {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(10px); opacity: 0; }
+  }
+
+  /* ===== 基本信息 ===== */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .info-card {
+    background: var(--glass);
+    border-radius: 14px;
+    padding: 20px 24px;
+    border: 1px solid var(--glass-border);
+    border-left: 3px solid var(--blue);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .info-card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 60px; height: 60px;
+    background: radial-gradient(circle, rgba(255,255,255,0.04), transparent);
+  }
+  .info-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--glass-border);
+    background: var(--glass-hover);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+  }
+  .info-label { font-size: 11px; color: var(--blue); letter-spacing: 1px; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; }
+  .info-value { font-size: 15px; color: var(--white); font-weight: 600; }
+
+  .project-title-card {
+    background: linear-gradient(135deg, rgba(56,189,248,0.06), rgba(167,139,250,0.06));
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 16px;
+    padding: 28px 32px;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .project-title-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--blue), var(--purple), var(--pink));
+  }
+  .project-title-label { font-size: 11px; color: var(--blue); letter-spacing: 2px; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; }
+  .project-title-text { font-size: 20px; font-weight: 700; color: var(--white); line-height: 1.5; }
+
+  /* ===== 课程关联 ===== */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+  }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+  .sub-section-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--white);
+  }
+  .sub-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--blue);
+    flex-shrink: 0;
+    box-shadow: 0 0 8px var(--blue);
+  }
+
+  .connect-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .connect-list li {
+    padding: 12px 16px;
+    border-left: 2px solid var(--purple);
+    background: rgba(167,139,250,0.05);
+    border-radius: 0 10px 10px 0;
+    font-size: 14px;
+    color: var(--light);
+    transition: all 0.3s;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .connect-list li:hover {
+    border-left-color: var(--blue);
+    background: rgba(56,189,248,0.06);
+    color: var(--white);
+    transform: translateX(4px);
+  }
+
+  .q-list { display: flex; flex-direction: column; gap: 12px; }
+  .q-item {
+    background: var(--glass);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.3s;
+  }
+  .q-item:hover {
+    border-color: rgba(56,189,248,0.3);
+    background: var(--glass-hover);
+    transform: translateX(4px);
+  }
+  .q-num {
+    background: linear-gradient(135deg, var(--cyan), var(--blue));
+    color: var(--bg);
+    font-weight: 800;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+  .q-text { font-size: 14px; color: var(--light); line-height: 1.6; }
+
+  /* ===== 摘要 ===== */
+  .summary-wrap {
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 32px;
+  }
+  @media (max-width: 1000px) { .summary-wrap { grid-template-columns: 1fr; } }
+  .summary-text {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 36px;
+    font-size: 15px;
+    color: var(--light);
+    line-height: 2;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    position: relative;
+    overflow: hidden;
+  }
+  .summary-text::before {
+    content: '"';
+    position: absolute;
+    top: -10px; left: 20px;
+    font-size: 120px;
+    color: rgba(56,189,248,0.04);
+    font-family: Georgia, serif;
+    line-height: 1;
+  }
+
+  .keywords { display: flex; flex-direction: column; gap: 10px; }
+  .kw-item {
+    background: var(--glass);
+    border-radius: 10px;
+    padding: 13px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s;
+    cursor: default;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .kw-item:hover {
+    transform: translateX(-5px) scale(1.02);
+    background: var(--glass-hover);
+  }
+
+  /* ===== 背景分析 ===== */
+  .analysis-list { display: flex; flex-direction: column; gap: 16px; }
+  .analysis-item {
+    background: var(--glass);
+    border-radius: 16px;
+    padding: 24px 28px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    border: 1px solid var(--glass-border);
+    border-left: 3px solid;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .analysis-item::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.02), transparent);
+    border-radius: 16px;
+  }
+  .analysis-item:hover { transform: translateX(6px); background: var(--glass-hover); }
+  .analysis-icon { font-size: 32px; flex-shrink: 0; line-height: 1; }
+  .analysis-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .analysis-content { font-size: 14px; color: var(--light); line-height: 1.8; }
+
+  .core-insight {
+    margin-top: 28px;
+    background: linear-gradient(135deg, rgba(56,189,248,0.06), rgba(167,139,250,0.06));
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 14px;
+    padding: 22px 28px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    position: relative;
+    overflow: hidden;
+  }
+  .core-insight::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--blue), transparent);
+  }
+
+  /* ===== 目标 ===== */
+  .goals-list { display: flex; flex-direction: column; gap: 20px; }
+  .goal-item {
+    display: flex;
+    gap: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .goal-item:hover { transform: translateX(6px); box-shadow: 0 10px 40px rgba(0,0,0,0.3), -4px 0 0 var(--blue); }
+  .goal-num {
+    width: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    font-weight: 800;
+    flex-shrink: 0;
+    letter-spacing: -2px;
+  }
+  .goal-body { flex: 1; background: var(--glass); padding: 22px 26px; }
+  .goal-icon-title { font-size: 12px; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+  .goal-title { font-size: 18px; font-weight: 700; color: var(--white); margin-bottom: 10px; }
+  .goal-desc { font-size: 13.5px; color: var(--light); line-height: 1.7; }
+
+  /* ===== 时间线 ===== */
+  .timeline { position: relative; padding-left: 50px; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 18px; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--blue), var(--purple), rgba(167,139,250,0.1));
+  }
+  .tl-item {
+    position: relative;
+    margin-bottom: 28px;
+    background: var(--glass);
+    border-radius: 16px;
+    padding: 24px 28px;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .tl-item:hover { border-color: rgba(56,189,248,0.3); transform: translateX(6px); background: var(--glass-hover); }
+  .tl-dot {
+    position: absolute;
+    left: -42px; top: 24px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 12px currentColor;
+  }
+  .tl-phase { font-size: 11px; color: var(--muted); letter-spacing: 2px; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; }
+  .tl-title { font-size: 18px; font-weight: 700; color: var(--white); margin-bottom: 12px; }
+  .tl-content { font-size: 14px; color: var(--light); line-height: 1.8; }
+
+  .template-modules {
+    margin-top: 36px;
+    background: linear-gradient(135deg, rgba(56,189,248,0.04), rgba(167,139,250,0.04));
+    border: 1px solid rgba(56,189,248,0.15);
+    border-radius: 16px;
+    padding: 24px 28px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .template-modules-title {
+    font-size: 12px; color: var(--blue); font-weight: 700;
+    margin-bottom: 16px; letter-spacing: 2px; text-transform: uppercase;
+  }
+  .modules-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  .module-tag {
+    background: rgba(56,189,248,0.06);
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 13px;
+    color: var(--blue);
+    font-weight: 600;
+    transition: all 0.3s;
+    cursor: default;
+  }
+  .module-tag:hover {
+    background: rgba(56,189,248,0.14);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(56,189,248,0.15);
+  }
+
+  /* ===== 成果 ===== */
+  .outcomes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 800px) { .outcomes-grid { grid-template-columns: 1fr; } }
+  .outcome-card {
+    background: var(--glass);
+    border-radius: 18px;
+    padding: 30px;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    position: relative;
+    overflow: hidden;
+    group: true;
+  }
+  .outcome-card::before {
+    content: attr(data-num);
+    position: absolute;
+    bottom: -15px; right: 15px;
+    font-size: 100px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.02);
+    line-height: 1;
+    letter-spacing: -5px;
+  }
+  .outcome-card:hover { transform: translateY(-8px); box-shadow: 0 24px 60px rgba(0,0,0,0.4); }
+  .outcome-icon { font-size: 40px; margin-bottom: 16px; display: block; }
+  .outcome-title { font-size: 17px; font-weight: 700; color: var(--white); margin-bottom: 10px; }
+  .outcome-desc { font-size: 13.5px; color: var(--light); line-height: 1.7; }
+
+  /* ===== 团队 ===== */
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 900px) { .team-grid { grid-template-columns: 1fr; } }
+  .member-card {
+    background: var(--glass);
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    position: relative;
+  }
+  .member-card:hover { transform: translateY(-8px); border-color: rgba(56,189,248,0.3); box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+  .member-header {
+    padding: 28px 24px;
+    text-align: center;
+    position: relative;
+  }
+  .member-avatar {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    border: 2px solid;
+    position: relative;
+  }
+  .member-avatar::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.1);
+    animation: avatar-ring 3s linear infinite;
+  }
+  @keyframes avatar-ring {
+    from { transform: rotate(0deg); opacity: 0.5; }
+    to { transform: rotate(360deg); opacity: 0.2; }
+  }
+  .member-name { font-size: 15px; font-weight: 700; margin-bottom: 6px; color: var(--white); }
+  .member-role-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+  .member-body { padding: 16px 22px 20px; }
+  .member-tasks { list-style: none; }
+  .member-tasks li {
+    font-size: 13px;
+    color: var(--light);
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    line-height: 1.4;
+  }
+  .member-tasks li::before { content: '▸'; color: var(--blue); flex-shrink: 0; font-size: 11px; }
+  .member-timeline {
+    font-size: 11px;
+    padding: 10px 22px 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  /* ===== 反思 ===== */
+  .reflection-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 900px) { .reflection-grid { grid-template-columns: 1fr; } }
+  .left-col { display: flex; flex-direction: column; gap: 20px; }
+
+  .insight-card {
+    background: linear-gradient(135deg, rgba(56,189,248,0.06), rgba(167,139,250,0.08), rgba(244,114,182,0.04));
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 18px;
+    padding: 36px;
+    text-align: center;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    position: relative;
+    overflow: hidden;
+  }
+  .insight-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--blue), var(--purple), var(--pink));
+  }
+  .insight-quote {
+    font-size: 40px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--cyan), var(--blue), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 4px;
+    line-height: 1;
+  }
+  .insight-body {
+    font-size: 15px;
+    color: var(--light);
+    line-height: 2;
+  }
+
+  .challenge-card, .strategy-card {
+    background: var(--glass);
+    border-radius: 14px;
+    padding: 24px;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .rc-title { font-size: 13px; font-weight: 700; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; }
+  .rc-list { list-style: none; }
+  .rc-list li {
+    font-size: 13.5px;
+    color: var(--light);
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.6;
+  }
+  .rc-list li:last-child { border-bottom: none; }
+
+  /* ===== 价值 ===== */
+  .values-list { display: flex; flex-direction: column; gap: 16px; }
+  .value-item {
+    background: var(--glass);
+    border-radius: 14px;
+    padding: 24px 28px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.35s;
+  }
+  .value-item:hover { transform: translateX(5px); border-color: rgba(56,189,248,0.2); background: var(--glass-hover); }
+  .value-icon { font-size: 32px; flex-shrink: 0; }
+  .value-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .value-desc { font-size: 14px; color: var(--light); line-height: 1.7; }
+
+  .future-box {
+    margin-top: 24px;
+    background: linear-gradient(135deg, rgba(34,211,238,0.05), rgba(52,211,153,0.04));
+    border: 1px solid rgba(34,211,238,0.2);
+    border-radius: 14px;
+    padding: 24px 28px;
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .future-icon { font-size: 30px; flex-shrink: 0; }
+  .future-title { font-size: 13px; font-weight: 700; color: var(--emerald); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1.5px; }
+  .future-text { font-size: 14px; color: var(--light); line-height: 1.8; }
+
+  /* ===== 结尾 ===== */
+  #ending {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  #ending::before { display: none; }
+
+  .ending-orbs {
+    position: relative;
+    width: 240px; height: 240px;
+    margin: 0 auto 48px;
+  }
+  .ending-orb-outer {
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    border: 1px solid rgba(56,189,248,0.2);
+    position: relative;
+    animation: ending-pulse 4s ease-in-out infinite;
+  }
+  .ending-orb-outer::before {
+    content: '';
+    position: absolute;
+    inset: -20px;
+    border-radius: 50%;
+    border: 1px solid rgba(56,189,248,0.08);
+  }
+  .ending-orb-outer::after {
+    content: '';
+    position: absolute;
+    inset: -40px;
+    border-radius: 50%;
+    border: 1px solid rgba(56,189,248,0.04);
+  }
+  .ending-orb-inner {
+    position: absolute;
+    inset: 30px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56,189,248,0.15), rgba(167,139,250,0.1), transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 80px;
+    border: 1px solid rgba(255,255,255,0.08);
+    animation: float 4s ease-in-out infinite;
+  }
+  @keyframes ending-pulse {
+    0%, 100% { box-shadow: 0 0 30px rgba(56,189,248,0.15); }
+    50% { box-shadow: 0 0 70px rgba(56,189,248,0.4), 0 0 120px rgba(167,139,250,0.2); }
+  }
+
+  .ending-main {
+    font-size: 60px;
+    font-weight: 800;
+    color: var(--white);
+    margin-bottom: 12px;
+    letter-spacing: -2px;
+  }
+  .ending-sub {
+    font-size: 22px;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 36px;
+    font-style: italic;
+    font-weight: 600;
+  }
+  .ending-quote {
+    font-size: 24px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--cyan), var(--blue), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 4px;
+    margin-bottom: 20px;
+  }
+  .ending-info { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
+
+  /* ===== 进入动画 ===== */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.8s cubic-bezier(0.23, 1, 0.32, 1),
+                transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .fade-in.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .fade-in-delay-1 { transition-delay: 0.12s; }
+  .fade-in-delay-2 { transition-delay: 0.24s; }
+  .fade-in-delay-3 { transition-delay: 0.36s; }
+  .fade-in-delay-4 { transition-delay: 0.48s; }
+
+  /* 左滑入 */
+  .slide-in-left {
+    opacity: 0;
+    transform: translateX(-30px);
+    transition: opacity 0.8s cubic-bezier(0.23, 1, 0.32, 1),
+                transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .slide-in-left.visible { opacity: 1; transform: translateX(0); }
+
+  /* 缩放入 */
+  .scale-in {
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 0.7s cubic-bezier(0.23, 1, 0.32, 1),
+                transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .scale-in.visible { opacity: 1; transform: scale(1); }
+
+  /* 自定义滚动条 */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, var(--blue), var(--purple)); border-radius: 2px; }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 768px) {
+    section { padding: 90px 24px 52px; }
+    #hero { padding: 90px 24px 60px; }
+    .hero-deco { display: none; }
+    .hero-title1, .hero-title2 { font-size: 38px; letter-spacing: -1px; }
+    nav { padding: 0 20px; }
+    .nav-links { display: none; }
+  }
+
+  /* 光晕粒子 */
+  .glow-dot {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(1px);
+    animation: dot-float var(--dur) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+  }
+  @keyframes dot-float {
+    0%, 100% { transform: translateY(0) translateX(0); opacity: var(--op, 0.4); }
+    33% { transform: translateY(-20px) translateX(10px); opacity: calc(var(--op, 0.4) * 0.6); }
+    66% { transform: translateY(10px) translateX(-8px); opacity: var(--op, 0.4); }
+  }
+</style>
+</head>
+<body>
+
+<!-- 背景层 -->
+<div class="aurora">
+  <div class="aurora-band"></div>
+  <div class="aurora-band"></div>
+  <div class="aurora-band"></div>
+  <div class="aurora-band"></div>
+</div>
+<div class="stars-layer" id="stars"></div>
+
+<div class="content-layer">
+
+<!-- 导航 -->
+<nav id="navbar">
+  <div class="nav-logo">
+    <span class="nav-logo-icon">📔</span>
+    情绪日记项目
+  </div>
+  <div class="nav-links">
+    <a href="#hero">首页</a>
+    <a href="#info">基本信息</a>
+    <a href="#connection">课程关联</a>
+    <a href="#summary">项目摘要</a>
+    <a href="#background">背景分析</a>
+    <a href="#goals">项目目标</a>
+    <a href="#plan">实施路径</a>
+    <a href="#outcomes">成果材料</a>
+    <a href="#team">团队分工</a>
+    <a href="#reflection">反思收获</a>
+    <a href="#value">社会价值</a>
+    <a href="#ending">结尾</a>
+  </div>
+</nav>
+
+<!-- Hero 封面 -->
+<section id="hero">
+  <div class="hero-badge">情绪智能课程 · 期末小组项目报告</div>
+  <div class="hero-title1">从自动化反应</div>
+  <div class="hero-title2">到看见更多可能</div>
+  <div class="hero-subtitle">情绪日记在大学生自我调节中的真实应用</div>
+  <div class="hero-divider"></div>
+  <div class="hero-meta">
+    <div class="hero-meta-item">
+      <span class="hero-meta-label">小组名称</span>
+      <span class="hero-meta-value">点击输入文本</span>
+    </div>
+    <div class="hero-meta-item">
+      <span class="hero-meta-label">项目时长</span>
+      <span class="hero-meta-value">4周 / 14天实践</span>
+    </div>
+    <div class="hero-meta-item">
+      <span class="hero-meta-label">核心练习</span>
+      <span class="hero-meta-value">练习19 + 练习20</span>
+    </div>
+  </div>
+
+  <div class="hero-deco">
+    <div class="hero-deco-ring">
+      <div class="orbit">
+        <div class="orbit-dot"></div>
+      </div>
+      <div class="orbit" style="inset:-30px; border-radius:50%;">
+        <div class="orbit-dot" style="background:var(--purple);box-shadow:0 0 10px var(--purple)"></div>
+      </div>
+      <div class="hero-deco-inner">📔</div>
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    <div class="scroll-mouse">
+      <div class="scroll-wheel"></div>
+    </div>
+    <span>SCROLL</span>
+  </div>
+</section>
+
+<!-- 01 基本信息 -->
+<section id="info">
+  <div class="section-tag fade-in">
+    <span class="section-num">01</span>
+    <span class="section-en">BASIC INFO</span>
+  </div>
+  <div class="section-title fade-in">项目基本信息</div>
+  <div class="section-subtitle fade-in">Basic Project Information</div>
+  <div class="divider fade-in"></div>
+
+  <div class="info-grid fade-in">
+    <div class="info-card">
+      <div class="info-label">🏷️ 小组名称</div>
+      <div class="info-value">点击输入文本</div>
+    </div>
+    <div class="info-card" style="border-left-color:var(--purple)">
+      <div class="info-label" style="color:var(--purple)">👤 组长</div>
+      <div class="info-value">马宇昊</div>
+    </div>
+    <div class="info-card" style="border-left-color:var(--cyan)">
+      <div class="info-label" style="color:var(--cyan)">👥 团队成员</div>
+      <div class="info-value">樊佳怡，陈泓鸣，黄士华，王穗蓉，陈雨青，陈俊潼</div>
+    </div>
+    <div class="info-card" style="border-left-color:var(--gold)">
+      <div class="info-label" style="color:var(--gold)">📚 所属课程</div>
+      <div class="info-value">情绪智能</div>
+    </div>
+  </div>
+
+  <div class="project-title-card fade-in fade-in-delay-1">
+    <div class="project-title-label">📌 项目标题</div>
+    <div class="project-title-text">从自动化反应到看见更多可能：情绪日记在大学生自我调节中的真实应用</div>
+  </div>
+</section>
+
+<!-- 02 课程关联 & 探索问题 -->
+<section id="connection">
+  <div class="section-tag fade-in">
+    <span class="section-num" style="background:linear-gradient(135deg,var(--purple),var(--pink))">02</span>
+    <span class="section-en">COURSE CONNECTION & QUESTIONS</span>
+  </div>
+  <div class="section-title fade-in">课程关联与探索问题</div>
+  <div class="section-subtitle fade-in">Connection & Problems to Be Explored</div>
+  <div class="divider fade-in" style="background:linear-gradient(to right,var(--purple),var(--pink),transparent)"></div>
+
+  <div class="two-col">
+    <div class="fade-in">
+      <div class="sub-section-title">
+        <div class="sub-dot" style="background:var(--purple);box-shadow:0 0 8px var(--purple)"></div>
+        <span>与课程的关联</span>
+      </div>
+      <ul class="connect-list">
+        <li>📎 源自课程 <strong style="color:var(--white)">"日常反思与叙事"</strong> 模块（D模块）</li>
+        <li>✏️ 重点实践 <strong style="color:var(--white)">练习19</strong>：自动化反应情绪日志</li>
+        <li>✏️ 重点实践 <strong style="color:var(--white)">练习20</strong>：更优选择情绪日志</li>
+        <li>💡 践行核心理念：<strong style="color:var(--white)">在刺激与反应之间留出空间</strong></li>
+      </ul>
+    </div>
+
+    <div class="fade-in fade-in-delay-1">
+      <div class="sub-section-title">
+        <div class="sub-dot" style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></div>
+        <span>核心探索问题</span>
+      </div>
+      <div class="q-list">
+        <div class="q-item">
+          <span class="q-num">Q1</span>
+          <span class="q-text">我们如何更好地<strong style="color:var(--cyan)">觉察</strong>自己的情绪，而不是常常被情绪带着跑？</span>
+        </div>
+        <div class="q-item">
+          <span class="q-num" style="background:linear-gradient(135deg,var(--blue),var(--purple))">Q2</span>
+          <span class="q-text">情绪日记究竟如何帮助我们看清自己<strong style="color:var(--blue)">最自动的想法和行为模式</strong>？</span>
+        </div>
+        <div class="q-item">
+          <span class="q-num" style="background:linear-gradient(135deg,var(--purple),var(--pink))">Q3</span>
+          <span class="q-text">如何通过每天几分钟的书写，给自己<strong style="color:var(--purple)">多一点空间和选择</strong>？</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 & 04 摘要 -->
+<section id="summary">
+  <div class="section-tag fade-in">
+    <span class="section-num" style="background:linear-gradient(135deg,var(--cyan),var(--blue))">04</span>
+    <span class="section-en">PROJECT SUMMARY</span>
+  </div>
+  <div class="section-title fade-in">项目摘要</div>
+  <div class="section-subtitle fade-in">Project Summary</div>
+  <div class="divider fade-in" style="background:linear-gradient(to right,var(--cyan),var(--blue),transparent)"></div>
+
+  <div class="summary-wrap">
+    <div class="summary-text fade-in">
+      大学生经常面临<strong style="color:var(--white)">学业和社交压力</strong>，容易陷入<strong style="color:var(--red)">情绪内耗和自动化反应</strong>中。
+      <br><br>
+      本项目旨在通过持续记录"情绪日记"，帮助组员及受访同学识别自身的旧有情绪模式。我们通过问卷了解同学们当前的情绪觉察现状，并由小组成员亲身实践<strong style="color:var(--cyan)">"自动化反应情绪日志"与"更优选择情绪日志"</strong>长达14天。
+      <br><br>
+      最终，我们将沉淀出一套适合大学生的<strong style="color:var(--gold)">"情绪日记模板"</strong>，并展示真实的<strong style="color:var(--white)">自我叙事转变</strong>过程。
+    </div>
+
+    <div class="keywords fade-in fade-in-delay-1">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:12px;letter-spacing:2px;font-weight:600;text-transform:uppercase;">🔑 关键词</div>
+      <div class="kw-item" style="color:var(--cyan);border-left:3px solid var(--cyan)">📝 情绪日记</div>
+      <div class="kw-item" style="color:var(--blue);border-left:3px solid var(--blue)">🧠 自我调节</div>
+      <div class="kw-item" style="color:var(--purple);border-left:3px solid var(--purple)">🔄 认知重构</div>
+      <div class="kw-item" style="color:var(--gold);border-left:3px solid var(--gold)">👁️ 情绪觉察</div>
+      <div class="kw-item" style="color:var(--pink);border-left:3px solid var(--pink)">✨ 叙事转变</div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 背景与问题分析 -->
+<section id="background">
+  <div class="section-tag fade-in">
+    <span class="section-num" style="background:linear-gradient(135deg,var(--red),var(--pink))">05</span>
+    <span class="section-en">BACKGROUND & ANALYSIS</span>
+  </div>
+  <div class="section-title fade-in">项目背景与问题分析</div>
+  <div class="section-subtitle fade-in">Project Background and Problem Analysis</div>
+  <div class="divider fade-in" style="background:linear-gradient(to right,var(--red),var(--pink),transparent)"></div>
+
+  <div class="analysis-list">
+    <div class="analysis-item fade-in" style="border-left-color:var(--red)">
+      <div class="analysis-icon">🔍</div>
+      <div>
+        <div class="analysis-title" style="color:var(--red)">观察到的现象</div>
+        <div class="analysis-content">当遇到成绩不理想或人际冲突时，很多同学会立刻陷入<strong style="color:var(--white)">"我什么都做不好"</strong>或<strong style="color:var(--white)">"他就是针对我"</strong>的糟糕情绪中，身体疲惫却停不下来。</div>
+      </div>
+    </div>
+
+    <div class="analysis-item fade-in fade-in-delay-1" style="border-left-color:var(--gold)">
+      <div class="analysis-icon">⚡</div>
+      <div>
+        <div class="analysis-title" style="color:var(--gold)">问题表现</div>
+        <div class="analysis-content">这种反应往往是<strong style="color:var(--white)">自动化的</strong>，缺乏对身体讯号和内在认知的细致觉察。大家活在对事实的负面解释中，被冲动和刺激带走。</div>
+      </div>
+    </div>
+
+    <div class="analysis-item fade-in fade-in-delay-2" style="border-left-color:var(--cyan)">
+      <div class="analysis-icon">💡</div>
+      <div>
+        <div class="analysis-title" style="color:var(--cyan)">原因分析</div>
+        <div class="analysis-content">在<strong style="color:var(--white)">刺激与反应之间缺乏停顿的"空间"</strong>。缺少一种工具，帮助自己将事件、情绪、身体反应和内在认知拆解开来，从而获得选择的空间。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="core-insight fade-in fade-in-delay-3">
+    💭 &nbsp;&nbsp; S（刺激）&nbsp;→&nbsp; <span style="color:var(--red)">❌ 自动反应</span> &nbsp;&nbsp;｜&nbsp;&nbsp; S（刺激）&nbsp;→&nbsp; <span style="color:var(--cyan)">✅ [空间] → 选择反应</span>
+  </div>
+</section>
+
+<!-- 06 项目目标 -->
+<section id="goals">
+  <div class="section-tag fade-in">
+    <span class="section-num" style="background:linear-gradient(135deg,var(--gold),#f97316)">06</span>
+    <span class="section-en">PROJECT GOALS</span>
+  </div>
+  <div class="section-title fade-in">项目目标</div>
+  <div class="section-subtitle fade-in">Project Goals</div>
+  <div class="divider fade-in" style="background:linear-gradient(to right,var(--gold),#f97316,transparent)"></div>
+
+  <div class="goals-list">
+    <div class="goal-item fade-in">
+      <div class="goal-num" style="background:linear-gradient(135deg,var(--gold),#f97316);color:var(--bg)">1</div>
+      <div class="goal-body">
+        <div class="goal-icon-title" style="color:var(--gold)">🎯 养成记录习惯</div>
+        <div class="goal-title">通过练习19，认出自动化情绪模式</div>
+        <div class="goal-desc">团队成员养成日常记录习惯，通过练习19认出自己在压力下的自动化情绪与行为模式，实现真实的情绪觉察。</div>
+      </div>
+    </div>
+
+    <div class="goal-item fade-in fade-in-delay-1">
+      <div class="goal-num" style="background:linear-gradient(135deg,var(--blue),var(--purple))">2</div>
+      <div class="goal-body">
+        <div class="goal-icon-title" style="color:var(--blue)">🔄 认知重构训练</div>
+        <div class="goal-title">通过练习20，看见更多可能性</div>
+        <div class="goal-desc">运用练习20进行认知重构，在自动解释之外，练习看到第2种、第N种可能，重写自我叙事，打破固化思维。</div>
+      </div>
+    </div>
+
+    <div class="goal-item fade-in fade-in-delay-2">
+      <div class="goal-num" style="background:linear-gradient(135deg,var(--cyan),var(--emerald));color:var(--bg)">3</div>
+      <div class="goal-body">
+        <div class="goal-icon-title" style="color:var(--cyan)">📋 设计推广模板</div>
+        <div class="goal-title">沉淀"大学生情绪日记模板"</div>
+        <div class="goal-desc">设计并推广一份轻量、易坚持的"大学生情绪日记模板"，将课程转化入真实生活场景，让理论真正落地。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 & 08 调研与实施 -->
+<section id="plan">
+  <div class="section-tag fade-in">
+    <span class="section-num">07&amp;08</span>
+    <span class="section-en">RESEARCH & IMPLEMENTATION</span>
+  </div>
+  <div class="section-title fade-in">调研设计与实施路径</div>
+  <div class="section-subtitle fade-in">Research Design and Implementation Plan</div>
+  <div class="divider fade-in"></div>
+
+  <div class="timeline fade-in">
+    <div class="tl-item">
+      <div class="tl-dot" style="background:var(--blue);color:var(--blue)"></div>
+      <div class="tl-phase">第一阶段 · 第1-2周</div>
+      <div class="tl-title">🛠️ 工具设计</div>
+      <div class="tl-content">根据课程知识，设计包含五大模块的日记模板。同步发放<strong style="color:var(--white)">问卷调查</strong>，了解同学们是否写过日记及面对负面情绪时最常出现的"自动解释"是什么。</div>
+    </div>
+
+    <div class="tl-item fade-in fade-in-delay-1">
+      <div class="tl-dot" style="background:var(--cyan);color:var(--cyan)"></div>
+      <div class="tl-phase">第二阶段 · 第2-3周</div>
+      <div class="tl-title">✍️ 真实行动</div>
+      <div class="tl-content">小组成员<strong style="color:var(--white)">每日使用模板记录，持续两周（14天）</strong>。要求记录真实事件，不虚构，不美化，完整保留原始情绪反应状态。</div>
+    </div>
+
+    <div class="tl-item fade-in fade-in-delay-2">
+      <div class="tl-dot" style="background:var(--purple);color:var(--purple)"></div>
+      <div class="tl-phase">第三阶段 · 第3-4周</div>
+      <div class="tl-title">🔄 复盘与迭代</div>
+      <div class="tl-content">每周小组开会，分享记录过程中遇到的困难（如难以识别情绪词汇），调整日记模板使其<strong style="color:var(--white)">更具操作性</strong>，最终整合产出完整报告和成果。</div>
+    </div>
+  </div>
+
+  <div class="template-modules fade-in fade-in-delay-3">
+    <div class="template-modules-title">📋 情绪日记模板五大模块</div>
+    <div class="modules-grid">
+      <div class="module-tag">📌 发生了什么（事实）</div>
+      <div class="module-tag">💓 身体反应</div>
+      <div class="module-tag">😢 情绪状态</div>
+      <div class="module-tag">💭 自动想法</div>
+      <div class="module-tag">✅ 更优选择</div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 阶段性成果 -->
+<section id="outcomes">
+  <div class="section-tag fade-in">
+    <span class="section-num" style="background:linear-gradient(135deg,var(--cyan),var(--emerald))">09</span>
+    <span class="section-en">OUTCOMES & EVIDENCE</span>
+  </div>
+  <div class="section-title fade-in">阶段性成果与证据材料</div>
+  <div class="section-subtitle fade-in">Interim Outcomes and Supporting Evidence</div>
+  <div class="divider fade-in" style="background:linear-gradient(to right,var(--cyan),var(--emerald),transparent)"></div>
+
+  <div class="outcomes-grid">
+    <div class="outcome-card fade-in" style="border-top:2px solid var(--cyan)" data-num="1">
+      <span class="outcome-icon">📊</span>
+      <div class="outcome-title" style="color:var(--cyan)">调研问卷数据</div>
+      <div class="outcome-desc">情绪觉察现状调研结果分析图表，展示同学们面对压力时的自动化反应模式分布。</div>
+    </div>
+
+    <div class="outcome-card fade-in fade-in-delay-1" style="border-top:2px solid var(--blue)" data-num="2">
+      <span class="outcome-icon">📔</span>
+      <div class="outcome-title" style="color:var(--blue)">情绪日记打卡记录</div>
+      <div class="outcome-desc">小组成员两周内真实记录的情绪日记打卡（隐私信息已处理），呈现真实的记录过程。</div>
+    </div>
+
+    <div class="outcome-card fade-in fade-in-delay-2" style="border-top:2px solid var(--purple)" data-num="3">
+      <span class="outcome-icon">📋</span>
+      <div class="outcome-title" style="color:var(--purple)">情绪日记模板原型</div>
+      <div class="outcome-desc">迭代优化后的"情绪日记实用模板"产品原型（纸质版/电子版），轻量可操作。</div>
+    </div>
+
+    <div class="outcome-card fade-in fade-in-delay-3" style="border-top:2px solid var(--gold)" data-num="4">
+      <span class="outcome-icon">✨</span>
+      <div class="outcome-title" style="color:var(--gold)">叙事转变真实案例</div>
+      <div class="outcome-desc">组员日记前后的自我认知变化对比分析（真实案例，匿名处理），展示书写的疗愈力量。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 团队分工 -->
+<section id="team">
+  <div class="section-tag fade-in">
+    <span class="section-num" style="background:linear-gradient(135deg,var(--purple),var(--pink))">10</span>
+    <span class="section-en">TEAM & ROLES</span>
+  </div>
+  <div class="section-title fade-in">团队分工与协作机制</div>
+  <div class="section-subtitle fade-in">Team Roles and Collaboration Mechanism</div>
+  <div class="divider fade-in" style="background:linear-gradient(to right,var(--purple),var(--pink),transparent)"></div>
+
+  <div class="card fade-in" style="margin-bottom:28px;border-color:rgba(167,139,250,0.2);background:rgba(167,139,250,0.04)">
+    <span style="color:var(--purple);font-weight:700;font-size:14px;">🗓️ 沟通机制：</span>
+    <span style="color:var(--light);font-size:14px;"> 每周日晚进行30分钟"情绪日记复盘会"，同步进展，解决困难，迭代模板。</span>
+  </div>
+
+  <div class="team-grid">
+    <div class="member-card fade-in">
+      <div class="member-header" style="background:linear-gradient(135deg,rgba(56,189,248,0.08),transparent)">
+        <div class="member-avatar" style="border-color:var(--blue);background:rgba(56,189,248,0.08)">👑</div>
+        <div class="member-name">马宇昊</div>
+        <div class="member-role-tag" style="background:rgba(56,189,248,0.12);color:var(--blue)">组长 / 体验统筹</div>
+      </div>
+      <div class="member-body">
+        <ul class="member-tasks">
+          <li>监督打卡进度</li>
+          <li>设计并分发情绪日记模板</li>
+          <li>主导后期复盘会议</li>
+        </ul>
+      </div>
+      <div class="member-timeline" style="color:var(--blue)">⏰ 第1-4周（全程）</div>
+    </div>
+
+    <div class="member-card fade-in fade-in-delay-1">
+      <div class="member-header" style="background:linear-gradient(135deg,rgba(34,211,238,0.08),transparent)">
+        <div class="member-avatar" style="border-color:var(--cyan);background:rgba(34,211,238,0.08)">📊</div>
+        <div class="member-name" style="font-size:12px">樊佳怡 陈泓鸣 黄士华 王穗蓉 陈雨青 陈俊潼</div>
+        <div class="member-role-tag" style="background:rgba(34,211,238,0.12);color:var(--cyan)">调研员</div>
+      </div>
+      <div class="member-body">
+        <ul class="member-tasks">
+          <li>设计并发放问卷调查</li>
+          <li>收集并分析数据</li>
+          <li>撰写调研分析部分</li>
+        </ul>
+      </div>
+      <div class="member-timeline" style="color:var(--cyan)">⏰ 第1-2周</div>
+    </div>
+
+    <div class="member-card fade-in fade-in-delay-2">
+      <div class="member-header" style="background:linear-gradient(135deg,rgba(167,139,250,0.08),transparent)">
+        <div class="member-avatar" style="border-color:var(--purple);background:rgba(167,139,250,0.08)">🎨</div>
+        <div class="member-name" style="font-size:12px">樊佳怡 陈泓鸣 黄士华 王穗蓉 陈雨青 陈俊潼</div>
+        <div class="member-role-tag" style="background:rgba(167,139,250,0.12);color:var(--purple)">内容与排版</div>
+      </div>
+      <div class="member-body">
+        <ul class="member-tasks">
+          <li>收集情绪日记截图</li>
+          <li>整理真实改变案例</li>
+          <li>排版最终报告和PPT</li>
+        </ul>
+      </div>
+      <div class="member-timeline" style="color:var(--purple)">⏰ 第3-4周</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 反思与收获 -->
+<section id="reflection">
+  <div class="section-tag fade-in">
+    <span class="section-num" style="background:linear-gradient(135deg,var(--red),var(--pink))">11</span>
+    <span class="section-en">REFLECTION & GROWTH</span>
+  </div>
+  <div class="section-title fade-in">反思、挑战与成长收获</div>
+  <div class="section-subtitle fade-in">Reflection, Challenges, and Learning Gains</div>
+  <div class="divider fade-in" style="background:linear-gradient(to right,var(--red),var(--pink),transparent)"></div>
+
+  <div class="reflection-grid">
+    <div class="left-col">
+      <div class="challenge-card fade-in" style="border-top:2px solid var(--red)">
+        <div class="rc-title" style="color:var(--red)">⚡ 遇到的挑战</div>
+        <ul class="rc-list">
+          <li><span style="color:var(--red);flex-shrink:0">•</span> 每天坚持写日记并不容易</li>
+          <li><span style="color:var(--red);flex-shrink:0">•</span> 遇到极度负面事情时，产生抗拒心理，不想直面</li>
+          <li><span style="color:var(--red);flex-shrink:0">•</span> 有时难以找到准确的情绪词汇来描述感受</li>
+        </ul>
+      </div>
+
+      <div class="strategy-card fade-in fade-in-delay-1" style="border-top:2px solid var(--gold)">
+        <div class="rc-title" style="color:var(--gold)">🛡️ 应对策略</div>
+        <ul class="rc-list">
+          <li><span style="color:var(--gold);flex-shrink:0">•</span> 允许自己有写不出来的日子</li>
+          <li><span style="color:var(--gold);flex-shrink:0">•</span> 把目标降低为"哪怕只写下三个情绪词汇也可以"</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-card fade-in fade-in-delay-1">
+      <div style="font-size:11px;color:var(--muted);letter-spacing:3px;font-weight:600;text-transform:uppercase;">✨ 最大收获</div>
+      <div class="insight-quote">"看见即改变"</div>
+      <div class="insight-body">
+        通过写下来，<br>
+        不再把自己完全等同于情绪。<br><br>
+        学会了做<strong style="color:var(--cyan)">自己情绪的观察者</strong>，<br><br>
+        在刺激与反应之间，<br>
+        找到了那个宝贵的<strong style="color:var(--blue)">"空间"</strong>。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 社会价值 & 13 后续 -->
+<section id="value">
+  <div class="section-tag fade-in">
+    <span class="section-num" style="background:linear-gradient(135deg,var(--purple),var(--blue))">12&amp;13</span>
+    <span class="section-en">VALUE & FUTURE PLAN</span>
+  </div>
+  <div class="section-title fade-in">创新性、社会价值与后续计划</div>
+  <div class="section-subtitle fade-in">Innovation, Social Value, and Future Development</div>
+  <div class="divider fade-in" style="background:linear-gradient(to right,var(--purple),var(--blue),transparent)"></div>
+
+  <div class="values-list">
+    <div class="value-item fade-in">
+      <div class="value-icon">🔬</div>
+      <div>
+        <div class="value-title" style="color:var(--blue)">创新性</div>
+        <div class="value-desc">将厚重的心理学理论转化为每天只需花<strong style="color:var(--white)">5分钟填空</strong>的标准化模板，让深刻的认知重构理论真正走入日常生活，人人可用。</div>
+      </div>
+    </div>
+
+    <div class="value-item fade-in fade-in-delay-1">
+      <div class="value-icon">🌍</div>
+      <div>
+        <div class="value-title" style="color:var(--cyan)">社会价值</div>
+        <div class="value-desc">为迷茫、焦虑的大学生提供一个<strong style="color:var(--white)">低成本、可自我支持</strong>的心理出口，有效缓解情绪内耗，提升心理韧性，关注学生心理健康。</div>
+      </div>
+    </div>
+
+    <div class="value-item fade-in fade-in-delay-2">
+      <div class="value-icon">📡</div>
+      <div>
+        <div class="value-title" style="color:var(--purple)">可推广性</div>
+        <div class="value-desc">日记模板可以制成<strong style="color:var(--white)">手账活页或手机备忘录格式</strong>，非常容易在同学间分享和推广，具备极高的复制传播价值。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="future-box fade-in fade-in-delay-3">
+    <div class="future-icon">🚀</div>
+    <div>
+      <div class="future-title">后续发展计划</div>
+      <div class="future-text">考虑结合<strong style="color:var(--white)">练习18（三件好事）</strong>，在情绪日记中加入"每日微幸福记录"模块，进一步提升积极情绪，形成<strong style="color:var(--white)">"觉察困难情绪 + 记录日常美好"</strong>的完整情绪管理闭环，让情绪日记成为更立体、更温暖的自我陪伴工具。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 结尾 -->
+<section id="ending">
+  <div class="ending-orbs">
+    <div class="ending-orb-outer">
+      <div class="ending-orb-inner">📔</div>
+    </div>
+  </div>
+  <div class="ending-main">感谢聆听</div>
+  <div class="ending-sub">Thank You</div>
+  <div class="ending-quote">"看见即改变"</div>
+  <div class="ending-info">点击输入文本 · 情绪智能课程期末项目</div>
+</section>
+
+</div><!-- end content-layer -->
+
+<script>
+// ===== 生成星空 =====
+(function() {
+  const container = document.getElementById('stars');
+  const count = 180;
+  for (let i = 0; i < count; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    const x = Math.random() * 100;
+    const y = Math.random() * 100;
+    const dur = (Math.random() * 4 + 2).toFixed(1);
+    const delay = (Math.random() * 5).toFixed(1);
+    const opacity = (Math.random() * 0.5 + 0.2).toFixed(2);
+    star.style.cssText = `
+      left: ${x}%;
+      top: ${y}%;
+      width: ${size}px;
+      height: ${size}px;
+      --dur: ${dur}s;
+      --delay: ${delay}s;
+      --opacity: ${opacity};
+    `;
+    container.appendChild(star);
+  }
+})();
+
+// ===== 光晕粒子 =====
+(function() {
+  const colors = [
+    'rgba(56,189,248,',
+    'rgba(167,139,250,',
+    'rgba(244,114,182,',
+    'rgba(34,211,238,',
+  ];
+  for (let i = 0; i < 18; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'glow-dot';
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const size = Math.random() * 6 + 2;
+    const x = Math.random() * 100;
+    const y = Math.random() * 100;
+    const dur = (Math.random() * 8 + 5).toFixed(1);
+    const delay = (Math.random() * 8).toFixed(1);
+    const op = (Math.random() * 0.3 + 0.1).toFixed(2);
+    dot.style.cssText = `
+      left: ${x}%;
+      top: ${y}%;
+      width: ${size}px;
+      height: ${size}px;
+      background: ${color}0.8);
+      box-shadow: 0 0 ${size * 3}px ${color}0.6);
+      --dur: ${dur}s;
+      --delay: ${delay}s;
+      --op: ${op};
+    `;
+    document.body.appendChild(dot);
+  }
+})();
+
+// ===== 滚动动画观察器 =====
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.08, rootMargin: '-10px 0px' });
+
+document.querySelectorAll('.fade-in, .slide-in-left, .scale-in').forEach(el => observer.observe(el));
+
+// ===== 导航高亮 & 滚动效果 =====
+const navbar = document.getElementById('navbar');
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+
+window.addEventListener('scroll', () => {
+  // 导航背景变化
+  if (window.scrollY > 50) {
+    navbar.classList.add('scrolled');
+  } else {
+    navbar.classList.remove('scrolled');
+  }
+
+  // 导航高亮
+  let current = '';
+  sections.forEach(section => {
+    if (window.pageYOffset >= section.offsetTop - 100) {
+      current = section.getAttribute('id');
+    }
+  });
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href') === '#' + current) {
+      link.classList.add('active');
+    }
+  });
+}, { passive: true });
+
+// ===== Hero 入场动画 =====
+window.addEventListener('load', () => {
+  const heroEls = document.querySelectorAll(
+    '#hero .hero-badge, #hero .hero-title1, #hero .hero-title2, #hero .hero-subtitle, #hero .hero-divider, #hero .hero-meta, #hero .hero-deco, #hero .scroll-hint'
+  );
+  heroEls.forEach((el, i) => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(24px)';
+    el.style.transition = `opacity 0.9s cubic-bezier(0.23, 1, 0.32, 1) ${i * 0.12}s, transform 0.9s cubic-bezier(0.23, 1, 0.32, 1) ${i * 0.12}s`;
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+      }, 80);
+    });
+  });
+});
+
+// ===== 鼠标视差 (Hero区域) =====
+document.addEventListener('mousemove', (e) => {
+  const deco = document.querySelector('.hero-deco');
+  if (!deco) return;
+  const x = (e.clientX / window.innerWidth - 0.5) * 20;
+  const y = (e.clientY / window.innerHeight - 0.5) * 10;
+  deco.style.transform = `translateY(calc(-50% + ${y}px)) translateX(${x}px)`;
+}, { passive: true });
+</script>
+</body>
+</html>
